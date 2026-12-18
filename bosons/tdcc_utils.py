@@ -110,42 +110,6 @@ def tdcc_differential_eqn_func(hamiltonian:dict,t_amps:dict):
 
     dT_dict ={}
     
-    # hirata
-    # dT_dict[0]  = (hamiltonian[(0,0)] + np.einsum('i,i->',hamiltonian[(0,1)],t_i) 
-    #         + 0.5*np.einsum('ij,i,j->',hamiltonian[(0,2)],t_i,t_i)
-    #         + 0.5*np.einsum('ij,ij->',hamiltonian[(0,2)],t_ij))
-
-    # dT_dict[1] = (hamiltonian[(1,0)] + np.einsum('ui,i->u',hamiltonian[(1,1)],t_i) 
-    #     + np.einsum('i,iu->u',hamiltonian[(0,1)],t_ij) 
-    #     + np.einsum('ij,i,ju->u',hamiltonian[(0,2)],t_i,t_ij))
-    
-    # dT_dict[2] = (hamiltonian[(2,0)]+ 
-    #     + np.einsum('vi,iu->uv',hamiltonian[(1,1)],t_ij) 
-    #     + np.einsum('ui,iv->uv',hamiltonian[(1,1)],t_ij) 
-    #     + 0.5*np.einsum('ij,iu,jv->uv',hamiltonian[(0,2)],t_ij,t_ij) 
-    #     + 0.5*np.einsum('ij,iv,ju->uv',hamiltonian[(0,2)],t_ij,t_ij))
-    
-    
-    # Mine for comparsion
-    # a = (h_0
-    #                     + np.einsum('i,i->',h_0_i,t_i)
-    #                     + 0.5*np.einsum('ij,i,j->',h_0_ij,t_i,t_i)
-    #                     + 0.5*np.einsum('ij,ij->',h_0_ij,t_ij))
-    # b= (h_i_0 
-    #                     + np.einsum('ij,j->i',h_i_j,t_i)
-    #                     + np.einsum('j,ij->i',h_0_i,t_ij) 
-    #                     + np.einsum('jk,j,ik->i',h_0_ij,t_i,t_ij))
-    # c = (h_ij_0
-    #                     + np.einsum('ik,jk->ij',h_i_j,t_ij) 
-    #                     + np.einsum('jk,ik->ij',h_i_j,t_ij) 
-    #                     + 0.5*np.einsum('kl,kj,il->ij',h_0_ij,t_ij,t_ij)
-    #                     + 0.5*np.einsum('kl,ki,jl->ij',h_0_ij,t_ij,t_ij))
-    # Test to check if hiratas and mine are the same
-    # if (np.abs(b-dT_dict[1])>= 1E-14).any() or (np.abs(c-dT_dict[2])>= 1E-14).any():
-    #     breakpoint()
-    
-    
-    # my original indicies
     dT_dict[0] = (h_0
                         + np.einsum('i,i->',h_0_i,t_i)
                         + 0.5*np.einsum('ij,i,j->',h_0_ij,t_i,t_i)
@@ -843,14 +807,6 @@ def time_tnoe_qauntities(hamiltonian,init_d,f):
     
     # initial t-amps
     d_pq = f*np.eye(hamiltonian[(0,1)].shape[0])
-    # init_t_amps_dict = {}
-    # init_t_amps_dict[(0,0)] = np.array([0.0])
-    # init_t_amps_dict[(0,1)] = hamiltonian[(0,1)]*0
-    # init_t_amps_dict[(1,0)] = hamiltonian[(0,1)]*0 
-    # init_t_amps_dict[(1,1)] = hamiltonian[(2,0)]*0    
-    # init_t_amps_dict[(2,0)] = hamiltonian[(2,0)]*0
-    # init_t_amps_dict[(0,2)] = hamiltonian[(2,0)]*0
-
     init_t_amps_dict = {}
     init_t_amps_dict[(0,0)] = np.array([0])
     init_t_amps_dict[(0,1)] = init_d[(0,1)]

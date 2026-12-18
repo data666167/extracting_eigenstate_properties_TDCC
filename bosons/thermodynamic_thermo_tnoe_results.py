@@ -33,11 +33,15 @@ Z,U_alt,alpha,dmat,d2mat = th.general_solution(hamiltonian=hamiltonian,beta=beta
 
 dense_dict = {(0,0):Z[0],(1,0):alpha,(0,1):alpha,(1,1):dmat[0],(2,0):d2mat[0],(0,2):d2mat[0]}
 solved_t,th_internal_energy,t_0_t,t_i_t,t_ij_t,coeffs = th.thermal_solver_non_DHO(hamiltonian_thermo,time_range=beta,ref_temp=1/10,init_d=dense_dict)
-tf_z,tf_d1,tf_d_1,tf_d1_1,tf_d2,tf_d2 = th.density_mat_comp(t_0_t,t_i_t,t_ij_t,coeffs)
+tf_z,tf_d1,tf_d_1,tf_d1_1,tf_d2,tf_d_2 = th.density_mat_comp(t_0_t,t_i_t,t_ij_t,coeffs)
 
 solved_t_DHO,internal_energy_DHO,t_0_t_DHO,t_i_t_DHO,t_ij_t_DHO,coeffs_DHO = th.thermal_solver(hamiltonian_thermo,beta,ref_temp=1/10)
-DHO_tf_z,DHO_tf_d1,DHO_tf_d_1,DHO_tf_d1_1,DHO_tf_d2,DHO_tf_d2 = th.density_mat_comp(t_0_t_DHO,t_i_t_DHO,t_ij_t_DHO,coeffs_DHO)
+DHO_tf_z,DHO_tf_d1,DHO_tf_d_1,DHO_tf_d1_1,DHO_tf_d2,DHO_tf_d_2 = th.density_mat_comp(t_0_t_DHO,t_i_t_DHO,t_ij_t_DHO,coeffs_DHO)
 
+dho_dict = th.DHO_density_matrix(hamiltonian_thermo,beta[0])
+tnoe_dho_time,tnoe_dho_U,tnoe_dho_Z,tnoe_dho_diag_d_i_j,tnoe_dho_density_dict = th.thermal_solver_TNOE_non_DHO(hamiltonian_thermo,time_range=beta,ref_temp=1/10,init_d=dho_dict)
+tnoe_time,tnoe_U,tnoe_Z,tnoe_diag_d_i_j,tnoe_density_dict = th.thermal_solver_TNOE_non_DHO(hamiltonian_thermo,time_range=beta,ref_temp=1/10,init_d=dense_dict)
+breakpoint()
 
 print('ERROR of BG diagonal hamiltonian thermofield results')
 print('di_j error abs',np.abs(tf_d1_1-dmat))

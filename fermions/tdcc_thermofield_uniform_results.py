@@ -14,7 +14,7 @@ hamiltonian_thermo = np.array(
     [ 2,  0.8, 0.75,.2,4]])
 
 
-times = [100]
+times = [100,1000,10000]
 n_el = 3 
 stepsize = 0.1
 hamiltonian_mat = hamiltonian_thermo.copy()
@@ -105,7 +105,7 @@ for time in times:
     csv_df = pd.DataFrame(data)
     csv_df.to_csv(f"./fermions/results/Thermofield_time_prop_{n_el}_{time}.csv", index=False)
 
-if plotting := True:
+if plotting := False:
     hbar = .6582119569
     time_fs = prop_time*hbar
 

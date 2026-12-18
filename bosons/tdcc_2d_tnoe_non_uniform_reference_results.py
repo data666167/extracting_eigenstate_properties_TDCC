@@ -40,9 +40,9 @@ if initial_calculation := False:
     eigvals,vecs = diag.exact_diagonalization_2_mode(ref_hamiltonian,single_mode_basis_size)
     # for storage
     table_of_eigvecs = np.vstack([eigvals,vecs])
-    np.savez(f'./finite_tempreture_checks/bosons/results/stored_eig_info_single_basis_{single_mode_basis_size}',table_of_eigvecs)
+    np.savez(f'./bosons/results/stored_eig_info_single_basis_{single_mode_basis_size}',table_of_eigvecs)
 else:
-    table_of_eigvecs = np.load(f'./finite_tempreture_checks/bosons/results/stored_eig_info_single_basis_{single_mode_basis_size}.npz')['arr_0']
+    table_of_eigvecs = np.load(f'./bosons/results/stored_eig_info_single_basis_{single_mode_basis_size}.npz')['arr_0']
 
 # retrieve bogoliubov constructed exact results   
 bg_vacuum,bg_freqs,linear_term,U,V = tdcc.exact_hamiltonian_components(ref_hamiltonian)

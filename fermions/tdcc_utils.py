@@ -273,22 +273,27 @@ def get_hamiltonian_dict(hamiltonian:np.array, n_occ:int) -> dict:
 
     return(h_dict)
 
-def get_thermo_hamiltonian_dict(hamiltonian, reference_temp, number_electrons,mod=False,high_temp_limit=False):
+def get_thermo_hamiltonian_dict(hamiltonian, reference_temp, number_electrons,init_density=None,high_temp_limit=False):
     
     chem_pot, partial_occupation = fermi_dirac_stats(hamiltonian,reference_temp,number_electrons)
-    # breakpoint()
+    
     if high_temp_limit == True:
         partial_occupation *= 0
         partial_occupation += 1 
-        partial_occupation *= 1/number_electrons
+        partial_occupation *= number_electrons/len(partial_occupation)
+    
     h_dict, h_tilde_mat = thermo_hamiltonian_dict(hamiltonian,partial_occupation)
     
     # high temperature density matrix
     num_orbs = len(partial_occupation) 
-    high_tempreture_density = (number_electrons/num_orbs)*np.eye(num_orbs)
-    t_ai = initialize_tamplitude(high_tempreture_density,partial_occupation)
+    initial_density_matrix = (number_electrons/num_orbs)*np.eye(num_orbs)
+    
+    if init_density is not None:
+        initial_density_matrix = init_density
+    
+    t_ai = initialize_tamplitude(initial_density_matrix,partial_occupation)
     h_dict['t_init'] = t_ai    
-    # breakpoint()
+    breakpoint()
     return(h_dict,partial_occupation,h_tilde_mat)
 
 def initialize_tamplitude(init_den,partial_occupation):
@@ -369,7 +374,7 @@ def tnoe_qauntities(Hamiltonian,n_el):
     return (tnoe_dict)
 
 
-def tnoe_reference_qauntities(Hamiltonian,n_el,beta):
+def tnoe_reference_qauntities(Hamiltonian,n_el,beta,init_density=None):
     _, n_p = fermi_dirac_stats(Hamiltonian,beta,n_el)
     num_orbs = len(n_p)
     f = n_p
@@ -382,7 +387,11 @@ def tnoe_reference_qauntities(Hamiltonian,n_el,beta):
     
     # high temperature density matrix
     high_tempreture_density = (n_el/num_orbs)*np.eye(num_orbs)
-    t_ai = high_tempreture_density - np.diag(f)
+    initial_density_matrix = high_tempreture_density.copy()
+    if init_density is not None:
+        initial_density_matrix = init_density.copy()
+    
+    t_ai = initial_density_matrix - np.diag(f)
         
     tnoe_dict = {'h0':h0,'h1':Hamiltonian,'h_vrt_occ':Hamiltonian,'h_occ_vrt':Hamiltonian,'d0':d0,'d1':d1,'f':f,'fbar':fbar,'t_init':t_ai}
     
@@ -718,7 +727,7 @@ def solve_ivp_wrapper_T_0(
             Array of T_ai evaluated over the range of the time [0, final time],
             Array of correction factor to multiply T_0 by for the correct autocorrelation function e^{T_0} 
     """
-    ode_func
+
     if ode_func is response_differential_equation:
         response = True
 

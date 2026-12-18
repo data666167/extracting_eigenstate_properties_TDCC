@@ -232,7 +232,12 @@ def tnoe_qauntities(hamiltonian,init_d):
     fbar = 1 + f 
 
     #tnoe modification of the hamiltonian
-    hamiltonian[(0,0)] += f*np.trace(hamiltonian[(1,1)])
+    from copy import deepcopy
+    tnoe_hamiltonian = deepcopy(hamiltonian)
+    
+    tnoe_hamiltonian[(0,0)] = hamiltonian[(0,0)] + f*np.trace(hamiltonian[(1,1)])
+    
+    # hamiltonian[(0,0)] += f*np.trace(hamiltonian[(1,1)])
     
     # initial t-amps
     d_pq = f*np.eye(init_d[(0,1)].shape[0])
@@ -250,10 +255,10 @@ def tnoe_qauntities(hamiltonian,init_d):
                     init_t_amps_dict[(1,1)].flatten(),
                     init_t_amps_dict[(2,0)].flatten(),
                     init_t_amps_dict[(0,2)].flatten(),))
-
+    # breakpoint()
     tnoe_vals = {'d_pq':d_pq,'f':f,'fbar':fbar}
     
-    return(hamiltonian,init_t_amps,tnoe_vals)
+    return(tnoe_hamiltonian,init_t_amps,tnoe_vals)
 
 def tnoe_integrand(t,y,hamiltonian,tnoe_values,d_e):
     idx_0 = 0
@@ -296,6 +301,7 @@ def thermal_solver_TNOE_non_DHO(hamiltonian_dict:dict,time_range=None,ref_temp=N
 
     tnoe_hamiltonian,init_t_amps,tnoe_values = tnoe_qauntities(hamiltonian_dict,init_d)
     arguments = (tnoe_hamiltonian,tnoe_values, tnoe_diffrential_equation)
+    # breakpoint()
     solv = sci.integrate.solve_ivp(tnoe_integrand,(init_time, final_time), init_t_amps, 
                                     t_eval=time_range, 
                                     args=(arguments),method='DOP853',rtol=1e-12,atol=1e-14)
@@ -335,11 +341,12 @@ def thermal_solver_TNOE_non_DHO(hamiltonian_dict:dict,time_range=None,ref_temp=N
         + np.einsum('kl,kl->',h_ij_0,t_0_ij[idx]) + np.einsum('kl,k,l->',h_ij_0,t_0_i[idx],t_0_i[idx])))
         internal_energy.append(U)
 
-        d_i_0 = t_i_0[idx] 
-        d_0_i = t_0_i[idx]
-        d_i_j = t_i_j[idx] + np.outer(t_i_0[idx],t_0_i[idx]) + tnoe_values['d_pq']
-        d_ij_0 = t_ij_0[idx] + np.outer(t_i_0[idx],t_i_0[idx])
-        d_0_ij = t_0_ij[idx] + np.outer(t_0_i[idx],t_0_i[idx])
+        d_i_0 = t_0_i[idx]  
+        d_0_i = t_i_0[idx]
+        d_i_j = t_i_j[idx].T + np.outer(t_i_0[idx],t_0_i[idx]).T + tnoe_values['d_pq']
+        # d_i_j = t_i_j[idx].T + np.outer(t_i_0[idx],t_i_0[idx]).T + tnoe_values['d_pq']
+        d_ij_0 = t_0_ij[idx] + np.outer(t_0_i[idx],t_0_i[idx])
+        d_0_ij = t_ij_0[idx] + np.outer(t_i_0[idx],t_i_0[idx])
 
         tnoe_d_i_0.append(d_i_0)
         tnoe_d_0_i.append(d_0_i)
@@ -348,8 +355,15 @@ def thermal_solver_TNOE_non_DHO(hamiltonian_dict:dict,time_range=None,ref_temp=N
         tnoe_d_0_ij.append(d_0_ij)
     
     diag_di_j = [np.diag(i) for i in tnoe_d_i_j] 
+    density_dict = {} 
+    density_dict[(0,0)] = partition
+    density_dict[(1,0)] = np.array(tnoe_d_i_0)
+    density_dict[(0,1)] = np.array(tnoe_d_0_i)
+    density_dict[(1,1)] = np.array(tnoe_d_i_j)
+    density_dict[(2,0)] = np.array(tnoe_d_ij_0)
+    density_dict[(0,2)] = np.array(tnoe_d_0_ij)
 
-    return(solv.t,internal_energy,partition,diag_di_j)
+    return(solv.t,internal_energy,partition,diag_di_j,density_dict)
     
 
 def thermofield_integrand(t,y:np.array,hamiltonian:dict,d_e:Callable):
@@ -390,8 +404,8 @@ def initial_tamplitudes_dho(hamiltonian,thermofield,init_temp,temp_var= None):
     
     freqs = np.diag(hamiltonian[(1,1)])
     vacuum_correction_linear_disp = -(np.sum((hamiltonian[(1,0)]**2)/freqs)) + hamiltonian[(0,0)]
-    Z = np.exp(-vacuum_correction_linear_disp*init_temp)/np.prod(1-np.exp(-freqs*init_temp))
-       
+    Z = np.exp(-vacuum_correction_linear_disp*init_temp)/np.prod(1-np.exp(-freqs*init_temp))   
+    
     t_0 = np.log(Z)
     
     linear_correction = -(linear_disp/freq)
@@ -516,6 +530,22 @@ def initial_tamplitudes(hamiltonian,thermofield,init_temp,temp_var= None):
     
     return(init_tamps)
 
+def DHO_density_matrix(hamiltonian,beta):
+    freqs = np.diag(hamiltonian[(1,1)])
+    linear_displacements = -(hamiltonian[(1,0)]/freqs)
+    E_vac = hamiltonian[(0,0)] + np.sum(freqs*(linear_displacements**2)) + 2*np.sum(hamiltonian[(0,1)]*linear_displacements)
+    n_i = (np.exp(freqs*beta)-1)**-1
+    
+    density_matrix = {}
+    density_matrix[(0,0)] = np.exp(-E_vac*beta)/np.prod(1-np.exp(-freqs*beta))
+    density_matrix[(1,0)] = linear_displacements
+    density_matrix[(0,1)] = linear_displacements
+    density_matrix[(1,1)] = np.diag(n_i) + np.outer(linear_displacements,linear_displacements)
+    density_matrix[(2,0)] = np.outer(linear_displacements,linear_displacements) 
+    density_matrix[(0,2)] = np.outer(linear_displacements,linear_displacements)    
+ 
+    return(density_matrix)
+
 def general_solution(hamiltonian,beta):
     # The hamiltonian used here needs to be the hamiltonian used for ED so the H(0,2) components need to be halved 
 
@@ -613,5 +643,12 @@ def density_mat_comp(t0,t1,t2,thermofield_coeff):
     tf_d1_1 = np.array(tf_d1_1)
     tf_d2 = np.array(tf_d2)
     tf_d_2 = np.array(tf_d_2)
-
-    return(tf_z,tf_d1,tf_d_1,tf_d1_1,tf_d2,tf_d2)
+    
+    density_dict = {}
+    density_dict[(0,0)] = tf_z
+    density_dict[(1,0)] = tf_d1
+    density_dict[(0,1)] = tf_d_1
+    density_dict[(1,1)] = tf_d1_1
+    density_dict[(2,0)] = tf_d2
+    density_dict[(0,2)] = tf_d_2
+    return(density_dict)
