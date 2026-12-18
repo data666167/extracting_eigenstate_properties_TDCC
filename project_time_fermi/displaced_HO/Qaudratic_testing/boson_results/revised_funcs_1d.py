@@ -1,0 +1,596 @@
+import numpy as np
+from typing import Callable 
+import scipy as sci
+
+def dho_solutions(hamiltonian,beta):
+    
+    freqs = np.diag(hamiltonian[(1,1)])
+    vacuum_correction_linear_disp = -(np.sum((hamiltonian[(1,0)]**2)/freqs)) + hamiltonian[(0,0)]
+    
+    partition_function = []
+    internal_energy = []
+    di_t = []
+    dij_t = []
+    d_i_j_t = []
+    
+    
+    for i in beta:
+        z =  np.exp(-vacuum_correction_linear_disp*i)/np.prod(1-np.exp(-freqs*i))
+        u = np.sum(freqs*((np.exp(i*freqs)-1)**-1)) + vacuum_correction_linear_disp
+        
+        di =  -hamiltonian[(1,0)]/freqs
+        dij = np.outer(di,di) 
+        d_i_j = np.diag((np.exp(i*freqs)-1)**-1) + dij
+        
+        partition_function.append(z)
+        internal_energy.append(u)
+        di_t.append(di)
+        dij_t.append(dij)
+        d_i_j_t.append(d_i_j)
+
+                 
+    return(beta,np.array(partition_function),np.array(internal_energy),np.array(di_t),np.array(dij_t),np.array(d_i_j_t))
+
+
+def thermofield_transform(hamiltonian:dict,ref_temp):
+    # bogoliubov transforms hamiltonian 
+    # bogolibov constants 
+    hbar = 1
+    
+    freqs = np.diag(hamiltonian[(1,1)])
+    if np.sum(hamiltonian[(1,1)].shape) <= 1:
+        freqs = hamiltonian[(1,1)]
+    
+    cosh = (1-np.exp(-ref_temp*freqs))**-0.5
+    sinh = np.exp(-ref_temp*freqs*0.5)*((1-np.exp(-ref_temp*freqs))**-0.5)
+    # breakpoint()
+    # breakpoint()
+    # initialize transformed hamiltonian 
+    hilbert_dim = hamiltonian[(2,0)].shape[0]
+    thermofield_dim = 2*hilbert_dim # change shape to be correct 
+    
+    H_bar_dict = {}
+        
+    if np.sum(hamiltonian[(1,1)].shape) <= 1: 
+        H_bar_dict[(0,0)] = hamiltonian[(0,0)] + np.einsum('i,i,i->',sinh,sinh,hamiltonian[(1,1)]) # scalar entry 
+    else:
+        H_bar_dict[(0,0)] = hamiltonian[(0,0)] + np.einsum('i,i,ii->',sinh,sinh,hamiltonian[(1,1)]) # scalar entry
+    
+    H_bar_dict[(1,0)] = np.zeros(thermofield_dim,dtype=complex)
+    H_bar_dict[(0,1)] = np.zeros(thermofield_dim,dtype=complex)
+    H_bar_dict[(1,1)] = np.zeros((thermofield_dim,thermofield_dim),dtype=complex)
+    H_bar_dict[(2,0)] = np.zeros((thermofield_dim,thermofield_dim),dtype=complex)
+    H_bar_dict[(0,2)] = np.zeros((thermofield_dim,thermofield_dim),dtype=complex)
+    
+    # initialize hamiltonian ordering 
+    cosh_i_sinh_j = np.einsum('i,j ->ij',cosh,sinh)
+    sinh_i_cosh_j = np.einsum('i,j ->ij',sinh,cosh)
+    sinh_i_sinh_j = np.einsum('i,j ->ij',sinh,sinh)
+    cosh_i_cosh_j = np.einsum('i,j ->ij',cosh,cosh)
+    
+    # a and then b
+    H_bar_dict[(1,0)][:hilbert_dim] = cosh*hamiltonian[(1,0)]
+    H_bar_dict[(1,0)][hilbert_dim:] = sinh*hamiltonian[(0,1)]
+    H_bar_dict[(0,1)][:hilbert_dim] = cosh*hamiltonian[(0,1)]
+    H_bar_dict[(0,1)][hilbert_dim:] = sinh*hamiltonian[(1,0)]
+    
+    H_bar_dict[(1,1)][:hilbert_dim,:hilbert_dim] = cosh_i_cosh_j*hamiltonian[(1,1)]  # top left
+    H_bar_dict[(1,1)][hilbert_dim:,hilbert_dim:] = sinh_i_sinh_j*hamiltonian[(1,1)]  # bottom right
+    H_bar_dict[(1,1)][:hilbert_dim,hilbert_dim:] = cosh_i_sinh_j*hamiltonian[(2,0)]  # top right
+    H_bar_dict[(1,1)][hilbert_dim:,:hilbert_dim] = sinh_i_cosh_j*hamiltonian[(0,2)]  # bottom left
+
+    H_bar_dict[(2,0)][:hilbert_dim,:hilbert_dim] = cosh_i_cosh_j*hamiltonian[(2,0)]  # top left
+    H_bar_dict[(2,0)][hilbert_dim:,hilbert_dim:] = sinh_i_sinh_j*hamiltonian[(0,2)]  # bottom right
+    H_bar_dict[(2,0)][:hilbert_dim,hilbert_dim:] = cosh_i_sinh_j*hamiltonian[(1,1)]  # top right
+    H_bar_dict[(2,0)][hilbert_dim:,:hilbert_dim] = sinh_i_cosh_j*hamiltonian[(1,1)]  # bottom left 
+    
+    H_bar_dict[(0,2)][:hilbert_dim,:hilbert_dim] = cosh_i_cosh_j*hamiltonian[(2,0)]  # top left
+    H_bar_dict[(0,2)][hilbert_dim:,hilbert_dim:] = sinh_i_sinh_j*hamiltonian[(0,2)]  # bottom right
+    H_bar_dict[(0,2)][:hilbert_dim,hilbert_dim:] = cosh_i_sinh_j*hamiltonian[(1,1)]  # top right
+    H_bar_dict[(0,2)][hilbert_dim:,:hilbert_dim] = sinh_i_cosh_j*hamiltonian[(1,1)]  # bottom left
+    
+    bogoliubov_coeffs = [sinh,cosh]
+    factor = 1
+    breakpoint()
+    if thermo_factor := False:
+        factor = np.max(cosh)
+        for key in H_bar_dict.keys():
+            H_bar_dict[key] *= 1/factor
+    breakpoint()
+
+    return(H_bar_dict,bogoliubov_coeffs,factor)
+
+
+def tdcc_differential_eqn_func(hamiltonian:dict,t_amps:dict):
+    
+    h_0 = hamiltonian[(0,0)]
+    h_0_i = hamiltonian[(0,1)]
+    h_i_0 = hamiltonian[(1,0)]
+    h_i_j = hamiltonian[(1,1)]
+    h_ij_0 = hamiltonian[(2,0)]
+    h_0_ij = hamiltonian[(0,2)]
+    
+    t_0 = t_amps[0]
+    t_i = t_amps[1]
+    t_ij = t_amps[2]
+
+    dT_dict ={}
+    
+    # hirata
+    # dT_dict[0]  = (hamiltonian[(0,0)] + np.einsum('i,i->',hamiltonian[(0,1)],t_i) 
+    #         + 0.5*np.einsum('ij,i,j->',hamiltonian[(0,2)],t_i,t_i)
+    #         + 0.5*np.einsum('ij,ij->',hamiltonian[(0,2)],t_ij))
+
+    # dT_dict[1] = (hamiltonian[(1,0)] + np.einsum('ui,i->u',hamiltonian[(1,1)],t_i) 
+    #     + np.einsum('i,iu->u',hamiltonian[(0,1)],t_ij) 
+    #     + np.einsum('ij,i,ju->u',hamiltonian[(0,2)],t_i,t_ij))
+    
+    # dT_dict[2] = (hamiltonian[(2,0)]+ 
+    #     + np.einsum('vi,iu->uv',hamiltonian[(1,1)],t_ij) 
+    #     + np.einsum('ui,iv->uv',hamiltonian[(1,1)],t_ij) 
+    #     + 0.5*np.einsum('ij,iu,jv->uv',hamiltonian[(0,2)],t_ij,t_ij) 
+    #     + 0.5*np.einsum('ij,iv,ju->uv',hamiltonian[(0,2)],t_ij,t_ij))
+    
+    
+    # Mine for comparsion
+    # a = (h_0
+    #                     + np.einsum('i,i->',h_0_i,t_i)
+    #                     + 0.5*np.einsum('ij,i,j->',h_0_ij,t_i,t_i)
+    #                     + 0.5*np.einsum('ij,ij->',h_0_ij,t_ij))
+    # b= (h_i_0 
+    #                     + np.einsum('ij,j->i',h_i_j,t_i)
+    #                     + np.einsum('j,ij->i',h_0_i,t_ij) 
+    #                     + np.einsum('jk,j,ik->i',h_0_ij,t_i,t_ij))
+    # c = (h_ij_0
+    #                     + np.einsum('ik,jk->ij',h_i_j,t_ij) 
+    #                     + np.einsum('jk,ik->ij',h_i_j,t_ij) 
+    #                     + 0.5*np.einsum('kl,kj,il->ij',h_0_ij,t_ij,t_ij)
+    #                     + 0.5*np.einsum('kl,ki,jl->ij',h_0_ij,t_ij,t_ij))
+    # Test to check if hiratas and mine are the same
+    # if (np.abs(b-dT_dict[1])>= 1E-14).any() or (np.abs(c-dT_dict[2])>= 1E-14).any():
+    #     breakpoint()
+    
+    
+    # my original indicies
+    dT_dict[0] = (h_0
+                        + np.einsum('i,i->',h_0_i,t_i)
+                        + 0.5*np.einsum('ij,i,j->',h_0_ij,t_i,t_i)
+                        + 0.5*np.einsum('ij,ij->',h_0_ij,t_ij))
+    dT_dict[1] = (h_i_0 
+                        + np.einsum('ij,j->i',h_i_j,t_i)
+                        + np.einsum('j,ij->i',h_0_i,t_ij) 
+                        + np.einsum('jk,j,ik->i',h_0_ij,t_i,t_ij))
+    dT_dict[2] = (h_ij_0
+                        + np.einsum('ik,jk->ij',h_i_j,t_ij) 
+                        + np.einsum('jk,ik->ij',h_i_j,t_ij) 
+                        + 0.5*np.einsum('kl,kj,il->ij',h_0_ij,t_ij,t_ij)
+                        + 0.5*np.einsum('kl,ki,jl->ij',h_0_ij,t_ij,t_ij))
+    # breakpoint()
+    
+    return(dT_dict)
+
+
+def thermofield_integrand(t,y:np.array,hamiltonian:dict,d_e:Callable):
+    t_amps = {}
+    t_amps[0],t_amps[1],t_amps[2] = (y[0],  
+                            y[1:hamiltonian[(1,0)].shape[0]+1],
+                            y[1+hamiltonian[(1,0)].shape[0]:])
+    #reshape
+    t_amps[1] = t_amps[1].reshape(hamiltonian[(1,0)].shape)
+    t_amps[2] = t_amps[2].reshape(hamiltonian[(1,1)].shape)
+    
+    # call differential eqn
+    dT_dict = d_e(hamiltonian,t_amps)
+
+    # return flattened t-amps
+    # breakpoint()
+    dT_flat = -1*np.concatenate(
+        (np.array([dT_dict[0]],dtype=complex),
+        dT_dict[1].flatten(),
+        dT_dict[2].flatten()),dtype=complex)
+    # dT_flat = -1*np.concatenate((dT_dict[0],dT_dict[1].flatten(),dT_dict[2].flatten()),dtype=complex)
+    # breakpoint()
+    return(dT_flat)
+
+def time_integrand(t,y:np.array,hamiltonian:dict,d_e:Callable):
+    t_amps = {}
+    t_amps[0],t_amps[1],t_amps[2] = (y[0],  
+                            y[1:hamiltonian[(1,0)].shape[0]+1],
+                            y[1+hamiltonian[(1,0)].shape[0]:])
+    #reshape
+    t_amps[1] = t_amps[1].reshape(hamiltonian[(1,0)].shape)
+    t_amps[2] = t_amps[2].reshape(hamiltonian[(1,1)].shape)
+    
+    # call differential eqn
+    dT_dict = d_e(hamiltonian,t_amps)
+
+    # return flattened t-amps
+    # breakpoint()
+    dT_flat = -1j*np.concatenate(
+        (np.array([dT_dict[0]],dtype=complex),
+        dT_dict[1].flatten(),
+        dT_dict[2].flatten()),dtype=complex)
+    # dT_flat = -1j*np.concatenate((dT_dict[0],dT_dict[1].flatten(),dT_dict[2].flatten()),dtype=complex)
+    # breakpoint()
+    return(dT_flat)
+
+
+def initial_tamplitudes_dho(hamiltonian,thermofield,init_temp,temp_var= None):
+    
+    sinh_i = thermofield[0]
+    cosh_i = thermofield[1]
+    
+    # # high temp limit
+    # init_temp = 0.01
+    freq = np.diag(hamiltonian[1,1])
+    if np.sum(freq.shape) <= 1:
+        freq = hamiltonian[1,1]
+        
+    linear_disp = hamiltonian[1,0]  
+    
+    freqs = np.diag(hamiltonian[(1,1)])
+    vacuum_correction_linear_disp = -(np.sum((hamiltonian[(1,0)]**2)/freqs)) + hamiltonian[(0,0)]
+    Z = np.exp(-vacuum_correction_linear_disp*init_temp)/np.prod(1-np.exp(-freqs*init_temp))
+       
+    t_0 = np.array([0]) #np.log(Z)
+    
+    linear_correction = -(linear_disp/freq)
+     
+    t_1_a = linear_correction/cosh_i
+    t_1_b = linear_correction/sinh_i
+    n_i = (np.exp(init_temp*freq)-1)**-1
+    
+    t_2_ab = np.diag((n_i-sinh_i**2)/(sinh_i*cosh_i)) 
+    if np.sum(freq.shape) <= 1:
+        t_2_ab = (n_i-cosh_i**2+1)/(sinh_i*cosh_i) 
+    
+    t_2_ba = t_2_ab.T.copy()
+    t_2_aa = -np.outer(t_1_a,t_1_a)*0
+    t_2_bb = -np.outer(t_1_b,t_1_b)*0
+           
+    T_1 = np.block([t_1_a,t_1_b])
+    T_2 = np.block([[t_2_aa,t_2_ab],[t_2_ba,t_2_bb]])
+    
+    init_tamps = np.concatenate((t_0.flatten(),T_1.flatten(),T_2.flatten())) 
+    breakpoint()
+
+    return(init_tamps)
+
+
+
+
+
+def thermal_solver_DHO(hamiltonian_dict:dict,time_range=None,ref_temp=None):
+    
+    init_time = time_range[0]
+    final_time = time_range[-1]
+    
+    thermofield_hamiltonian_dict,coeffs,factor = thermofield_transform(hamiltonian_dict,ref_temp=ref_temp)
+    init_amps = initial_tamplitudes_dho(hamiltonian_dict,coeffs,init_temp=init_time)
+    
+    arguments = (thermofield_hamiltonian_dict,tdcc_differential_eqn_func) 
+    solv = sci.integrate.solve_ivp(thermofield_integrand,(init_time, final_time), init_amps, 
+                                t_eval=time_range, 
+                                args=(arguments),method='DOP853',rtol=1e-10,atol=1e-12)
+    
+    t_0_t = np.array([(solv.y.T)[i][0] for i in range(len(solv.t))])
+    
+    t_i_t = np.array([solv.y.T[i][1:np.prod(thermofield_hamiltonian_dict[(1,0)].shape)+1].reshape((thermofield_hamiltonian_dict[(1,0)].shape)) for i in range(len(solv.t))])
+    
+    t_ij_t = np.array([solv.y.T[i][1+np.prod(thermofield_hamiltonian_dict[(1,0)].shape):].reshape((thermofield_hamiltonian_dict[(1,1)].shape))
+                     for i in range(len(solv.t))])
+    
+    internal_energy = []
+    for i in range(len(solv.t)):
+        U = (thermofield_hamiltonian_dict[0,0]
+                            + np.einsum('i,i->',thermofield_hamiltonian_dict[0,1],t_i_t[i])
+                            + 0.5*np.einsum('ij,i,j->',thermofield_hamiltonian_dict[0,2],t_i_t[i],t_i_t[i])
+                            + 0.5*np.einsum('ij,ij->',thermofield_hamiltonian_dict[0,2],t_ij_t[i]))
+        internal_energy.append(U)
+    
+    return(solv.t,internal_energy,t_0_t,t_i_t,t_ij_t,coeffs)
+        
+
+
+def thermal_solver_non_DHO(hamiltonian_dict:dict,time_range=None,ref_temp=None,init_d=None):
+    
+    init_time = time_range[0]
+    final_time = time_range[-1]
+    
+    thermofield_hamiltonian_dict,coeffs,factor = thermofield_transform(hamiltonian_dict,ref_temp=ref_temp)
+    init_amps = initial_tamplitudes(hamiltonian_dict,coeffs,init_temp=init_time,temp_var=init_d)
+    
+    arguments = (thermofield_hamiltonian_dict,tdcc_differential_eqn_func) 
+    solv = sci.integrate.solve_ivp(thermofield_integrand,(init_time, final_time), init_amps, 
+                                t_eval=time_range, 
+                                args=(arguments),method='DOP853',rtol=1e-12,atol=1e-14)
+    
+    t_0_t = np.array([(solv.y.T)[i][0] for i in range(len(solv.t))])
+    
+    t_i_t = np.array([solv.y.T[i][1:np.prod(thermofield_hamiltonian_dict[(1,0)].shape)+1].reshape((thermofield_hamiltonian_dict[(1,0)].shape)) for i in range(len(solv.t))])
+    
+    t_ij_t = np.array([solv.y.T[i][1+np.prod(thermofield_hamiltonian_dict[(1,0)].shape):].reshape((thermofield_hamiltonian_dict[(1,1)].shape))
+                     for i in range(len(solv.t))])
+    
+    internal_energy = []
+    for i in range(len(solv.t)):
+        U = (thermofield_hamiltonian_dict[0,0]
+                            + np.einsum('i,i->',thermofield_hamiltonian_dict[0,1],t_i_t[i])
+                            + 0.5*np.einsum('ij,i,j->',thermofield_hamiltonian_dict[0,2],t_i_t[i],t_i_t[i])
+                            + 0.5*np.einsum('ij,ij->',thermofield_hamiltonian_dict[0,2],t_ij_t[i]))
+        internal_energy.append(U)
+    
+    return(solv.t,internal_energy,t_0_t,t_i_t,t_ij_t,coeffs)
+        
+def time_solver(hamiltonian_dict:dict,time_range=None,ref_temp=None,thermofield=False,hi_temp=None,init_d=None):
+    
+    coeffs = None
+    init_time = time_range[0]
+    final_time = time_range[-1]
+    init_amps = np.concatenate([np.array([0],dtype=complex),
+                 np.zeros((hamiltonian_dict[(1,0)].shape),dtype=complex).flatten(),
+                 np.zeros((hamiltonian_dict[(1,1)].shape),dtype=complex).flatten()])
+    
+    if thermofield == True:     
+        thermofield_hamiltonian_dict,coeffs,factor = thermofield_transform(hamiltonian_dict,ref_temp=ref_temp)
+        # hi_temp = .01
+        init_amps = initial_tamplitudes_dho(hamiltonian_dict,coeffs,init_temp=hi_temp,temp_var=init_d)
+        hamiltonian_dict = thermofield_hamiltonian_dict
+    
+    arguments = (hamiltonian_dict,tdcc_differential_eqn_func)
+    solv = sci.integrate.solve_ivp(time_integrand,(init_time, final_time), init_amps, 
+                                t_eval=time_range, 
+                                args=(arguments),method='DOP853',rtol=1e-10,atol=1e-12)
+    
+    t_0_t = np.array([(solv.y.T)[i][0] for i in range(len(solv.t))])
+    
+    t_i_t = np.array([solv.y.T[i][1:np.prod(hamiltonian_dict[(1,0)].shape)+1].reshape((hamiltonian_dict[(1,0)].shape)) for i in range(len(solv.t))])
+    
+    t_ij_t = np.array([solv.y.T[i][1+np.prod(hamiltonian_dict[(1,0)].shape):].reshape((hamiltonian_dict[(1,1)].shape))
+                     for i in range(len(solv.t))])
+    
+    
+    return(solv.t,t_0_t,t_i_t,t_ij_t,hamiltonian_dict,coeffs)
+            
+    
+    
+def initial_tamplitudes(hamiltonian,thermofield,init_temp,temp_var= None):
+    
+    sinh_i = thermofield[0]
+    cosh_i = thermofield[1]
+    
+    if testing := True:
+        t_0 = np.log(temp_var[(0,0)])
+        sinh_i_cosh_j = np.outer(sinh_i,cosh_i)
+        sinh_i_sinh_j = np.outer(sinh_i,sinh_i)
+        cosh_i_cosh_j = np.outer(cosh_i,cosh_i)
+        sinh_i_sinh_i = np.diag(np.diag(sinh_i_sinh_j))
+        
+        t_1_a = temp_var[(0,1)]/cosh_i
+        t_1_b = temp_var[(1,0)]/sinh_i 
+        t_1_ba = np.outer(t_1_b,t_1_a)
+        t_1_aa = np.outer(t_1_a,t_1_a)
+        t_1_bb = np.outer(t_1_b,t_1_b)
+        t_2_ba = (temp_var[1,1] 
+                  - t_1_ba*sinh_i_cosh_j 
+                  - sinh_i_sinh_i)/sinh_i_cosh_j 
+        t_2_ab = t_2_ba.T 
+        t_2_bb = (temp_var[(2,0)] - sinh_i_sinh_j*t_1_bb)/sinh_i_sinh_j
+        t_2_aa = (temp_var[(0,2)] - cosh_i_cosh_j*t_1_aa)/cosh_i_cosh_j
+        # breakpoint()
+        
+    T_1 = np.block([t_1_a,t_1_b])
+    T_2 = np.block([[t_2_aa,t_2_ab],[t_2_ba,t_2_bb]])
+    
+    init_tamps = np.concatenate((t_0.flatten(),T_1.flatten(),T_2.flatten())) 
+    breakpoint()
+    
+    return(init_tamps)
+
+def exact_hamiltonian_components(hamiltonian):
+    # The hamiltonian used here needs to be the hamiltonian used for ED so the H(0,2) components need to be halved 
+
+    # linear disp 
+    M = hamiltonian[(1,1)] + hamiltonian[(2,0)]+ hamiltonian[(2,0)] 
+    alpha = -np.linalg.solve(M, hamiltonian[(1,0)])  
+    cprime = alpha@hamiltonian[(1,0)] + alpha@hamiltonian[(1,0)] + alpha@hamiltonian[(1,1)]@alpha + (alpha@hamiltonian[(0,2)]@alpha) + (alpha@hamiltonian[(2,0)]@alpha)
+
+    # bg part
+    H_BG = np.block([[hamiltonian[(1,1)],2*hamiltonian[(0,2)]],[2*hamiltonian[(0,2)],hamiltonian[(1,1)]]])
+
+    sigma_vector = np.ones(2*hamiltonian[(1,0)].shape[0])
+    sigma_vector[hamiltonian[(1,0)].shape[0]:] *= -1
+    sigma= np.diag(sigma_vector)
+
+    bg_mat = sigma@H_BG
+    vals,vecs= np.linalg.eig(bg_mat)
+
+    N = hamiltonian[(1,0)].shape[0]
+    sigma = np.diag(np.r_[np.ones(N), -np.ones(N)])
+
+    eps = vals.real
+    pos = eps > 0
+    eps_pos = eps[pos]
+    vecs_pos = vecs[:, pos].copy()   # shape (2N, N)
+
+    # σ-normalize each eigenvector
+    for k in range(vecs_pos.shape[1]):
+        phi = vecs_pos[:, k]
+        norm = phi.conj().T @ (sigma @ phi)
+        vecs_pos[:, k] /= np.sqrt(norm)
+
+    U = vecs_pos[:N, :]      # (N, N)
+    V = vecs_pos[N:, :]      # (N, N)
+
+    E0 = cprime + hamiltonian[(0,0)] -0.5*(np.trace(hamiltonian[(1,1)]).real - np.sum(eps_pos))
+    return(E0,eps_pos,alpha,U,V)
+
+
+def exact_density_matrix(N,alpha,U,V):
+    d1_1_bg = U@N@U.T + V@(np.eye(2)+N)@V.T + np.outer(alpha,alpha)
+    d2_bg = U@(np.eye(2)+N)@V.T + V@N@U.T + np.outer(alpha,alpha)
+    d1_bg = alpha
+    return(d1_bg,d1_1_bg,d2_bg)
+
+def general_solution(hamiltonian,beta):
+    # The hamiltonian used here needs to be the hamiltonian used for ED so the H(0,2) components need to be halved 
+
+    # linear disp 
+    M = hamiltonian[(1,1)] + hamiltonian[(2,0)]+ hamiltonian[(2,0)] 
+    alpha = -np.linalg.solve(M, hamiltonian[(1,0)])  
+    cprime = alpha@hamiltonian[(1,0)] + alpha@hamiltonian[(1,0)] + alpha@hamiltonian[(1,1)]@alpha + (alpha@hamiltonian[(0,2)]@alpha) + (alpha@hamiltonian[(2,0)]@alpha)
+
+    # bg part
+    H_BG = np.block([[hamiltonian[(1,1)],2*hamiltonian[(0,2)]],[2*hamiltonian[(0,2)],hamiltonian[(1,1)]]])
+
+    sigma_vector = np.ones(2*hamiltonian[(1,0)].shape[0])
+    sigma_vector[hamiltonian[(1,0)].shape[0]:] *= -1
+    sigma= np.diag(sigma_vector)
+
+    bg_mat = sigma@H_BG
+    vals,vecs= np.linalg.eig(bg_mat)
+
+    N = hamiltonian[(1,0)].shape[0]
+    sigma = np.diag(np.r_[np.ones(N), -np.ones(N)])
+
+    eps = vals.real
+    pos = eps > 0
+    eps_pos = eps[pos]
+    vecs_pos = vecs[:, pos].copy()   # shape (2N, N)
+
+    # σ-normalize each eigenvector
+    for k in range(vecs_pos.shape[1]):
+        phi = vecs_pos[:, k]
+        norm = phi.conj().T @ (sigma @ phi)
+        vecs_pos[:, k] /= np.sqrt(norm)
+
+    U = vecs_pos[:N, :]      # (N, N)
+    V = vecs_pos[N:, :]      # (N, N)
+
+    E0 = cprime + hamiltonian[(0,0)] -0.5*(np.trace(hamiltonian[(1,1)]).real - np.sum(eps_pos))
+    breakpoint()
+    Z = []
+    dmat = []
+    d2mat = []
+    U_alt = []
+    aa = np.outer(alpha,alpha)
+    for i in beta:
+        Z.append(np.exp(-E0*i)/np.prod(1-np.exp(-eps_pos*i)))     
+        n_i = np.diag((np.exp(eps_pos*i)-1)**-1)
+        U_alt.append(np.sum(eps_pos*((np.exp(i*eps_pos)-1)**-1)) + E0)
+        dmat.append(U@n_i@U.T + V@(np.eye(N)+n_i)@V.T + aa)
+        d2mat.append(U@(np.eye(N)+n_i)@V.T + V@n_i@U.T + aa)
+
+    Z = np.array(Z)
+    dmat = np.array(dmat)
+    d2mat = np.array(d2mat)
+    return(Z,U_alt,alpha,dmat,d2mat)
+
+def eigenstate_t_amp_extractor(eigenvalue,hamiltonian,t,t_0,t_1,t_2):
+    integrand_T_0 = np.exp(1j*eigenvalue*t) * np.exp(t_0)
+    t_1_sq = (t_1[:, :, None] * t_1[:, None, :])
+
+    integrand_T_1 = (integrand_T_0[:,np.newaxis]*t_1)
+    integrand_T_2 = (integrand_T_0[:,np.newaxis,np.newaxis]*(t_2))
+    integrand_T_2_sq = (integrand_T_0[:,np.newaxis,np.newaxis]*(t_1_sq))
+
+    ft_T_0 = (np.trapezoid(integrand_T_0,t) + np.trapezoid(np.conj(integrand_T_0),t))
+    ft_T_1 = (np.trapezoid(integrand_T_1,t,axis=0) + np.trapezoid(np.conj(integrand_T_1),t,axis=0))
+    ft_T_2 = (np.trapezoid(integrand_T_2,t,axis=0) + np.trapezoid(np.conj(integrand_T_2),t,axis=0)) 
+    t_T_2 = (np.trapezoid(integrand_T_2_sq,t,axis=0) + np.trapezoid(np.conj(integrand_T_2_sq),t,axis=0)) 
+
+    t_i = ft_T_1/ft_T_0
+    t_ij = ((ft_T_2+t_T_2)/ft_T_0) - np.outer(t_i,t_i)
+    energy_check_ft = (hamiltonian[(0,0)] + np.einsum('i,i->',hamiltonian[(0,1)],t_i) + 0.5*np.einsum('ij,i,j->',hamiltonian[(0,2)],t_i,t_i)+ 0.5*np.einsum('ij,ij->',hamiltonian[(0,2)],t_ij))
+    return(t_i,t_ij,energy_check_ft)
+
+def density_mat_comp(t0,t1,t2,thermofield_coeff):
+    # converts thermofield shit back into shit
+
+    sinh = thermofield_coeff[0]
+    cosh = thermofield_coeff[1]
+    N = len(sinh)
+
+    coshcosh = np.outer(cosh,cosh)
+    sinhsinh = np.outer(sinh,sinh)
+    sinhcosh = np.outer(sinh,cosh)
+    sinhsinh_dij =  np.diag(np.diag(sinhsinh))
+
+    tf_z = np.exp(t0)
+    tf_d1 = []
+    tf_d_1 = []
+    tf_d1_1 = []
+    tf_d2 = []
+    tf_d_2 = []
+
+    for idx,t_t in enumerate(t0):
+        t_i_a = t1[idx][:N]
+        t_i_b = t1[idx][N:]
+    
+        t_i_ba = np.outer(t_i_b,t_i_a)
+        t_i_aa = np.outer(t_i_a,t_i_a)
+        t_i_bb = np.outer(t_i_b,t_i_b)
+        
+        t_ij_aa = t2[idx][:N,:N]
+        t_ij_bb = t2[idx][N:,N:]
+        t_ij_ab = t2[idx][:N,N:]
+        t_ij_ba = t2[idx][N:,:N]
+        
+        tf_d1.append(t_i_b*sinh)
+        tf_d_1.append(t_i_a*cosh)
+        tf_d1_1.append(sinhcosh*(t_ij_ba+t_i_ba)+sinhsinh_dij)
+        tf_d2.append(sinhsinh*(t_ij_bb+t_i_bb))
+        tf_d_2.append(coshcosh*(t_ij_aa+t_i_aa))
+        
+    tf_d1 = np.array(tf_d1)
+    tf_d_1 = np.array(tf_d_1)
+    tf_d1_1 = np.array(tf_d1_1)
+    tf_d2 = np.array(tf_d2)
+    tf_d_2 = np.array(tf_d_2)
+
+    return(tf_z,tf_d1,tf_d_1,tf_d1_1,tf_d2,tf_d_2)
+
+def eigenstate_density_mat_comp(t0,t1,t2,thermofield_coeff):
+    # converts thermofield shit back into shit
+
+    sinh = thermofield_coeff[0]
+    cosh = thermofield_coeff[1]
+    N = len(sinh)
+
+    coshcosh = np.outer(cosh,cosh)
+    sinhsinh = np.outer(sinh,sinh)
+    sinhcosh = np.outer(sinh,cosh)
+    sinhsinh_dij =  np.diag(np.diag(sinhsinh))
+
+    tf_z = np.exp(t0)
+    tf_d1 = []
+    tf_d_1 = []
+    tf_d1_1 = []
+    tf_d2 = []
+    tf_d_2 = []
+
+    t_i_a = t1[:N]
+    t_i_b = t1[N:]
+    
+    t_i_ba = np.outer(t_i_b,t_i_a)
+    t_i_aa = np.outer(t_i_a,t_i_a)
+    t_i_bb = np.outer(t_i_b,t_i_b)
+        
+    t_ij_aa = t2[:N,:N]
+    t_ij_bb = t2[N:,N:]
+    t_ij_ab = t2[:N,N:]
+    t_ij_ba = t2[N:,:N]
+        
+    tf_d1= t_i_b*sinh
+    tf_d_1= t_i_a*cosh
+    tf_d1_1= sinhcosh*(t_ij_ba+t_i_ba)+sinhsinh_dij
+    tf_d2= sinhsinh*(t_ij_bb+t_i_bb)
+    tf_d_2= coshcosh*(t_ij_aa+t_i_aa)
+        
+    # tf_d1 = np.array(tf_d1)
+    # tf_d_1 = np.array(tf_d_1)
+    # tf_d1_1 = np.array(tf_d1_1)
+    # tf_d2 = np.array(tf_d2)
+    # tf_d_2 = np.array(tf_d_2)
+
+    return(tf_z,tf_d1,tf_d_1,tf_d1_1,tf_d2,tf_d_2)
