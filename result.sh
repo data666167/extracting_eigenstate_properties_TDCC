@@ -1,3 +1,5 @@
+#!/bin/bash
+
 # fermions
 ## regular 
 python3 -m fermions.tdcc_results 

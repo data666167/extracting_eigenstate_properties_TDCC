@@ -293,7 +293,7 @@ def get_thermo_hamiltonian_dict(hamiltonian, reference_temp, number_electrons,in
     
     t_ai = initialize_tamplitude(initial_density_matrix,partial_occupation)
     h_dict['t_init'] = t_ai    
-    breakpoint()
+    # breakpoint()
     return(h_dict,partial_occupation,h_tilde_mat)
 
 def initialize_tamplitude(init_den,partial_occupation):

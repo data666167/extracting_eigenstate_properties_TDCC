@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
-import boltz_utils as bz
+from . import boltz_utils as bz
 
 # beta range
 beta = np.linspace(0,2,1000)
@@ -34,27 +34,27 @@ Helmholtz_energy_thermo = -np.log(partition_results.flatten()*physical_hilbert_s
 fig, axs = plt.subplots(4, 1,sharex=True)
 
 axs[0].plot(real_temp_values, np.log10(partition_results.flatten()*physical_hilbert_space_dim))
-axs[0].plot(temps, np.log10(Z_anal),'rx')
-axs[0].set_ylabel(r'log_{10}Z', fontsize=14)
+axs[0].plot(temps, np.log10(Z_anal),'rx',markevery=10)
+axs[0].set_ylabel(r'log$_{10}$Z', fontsize=14)
 axs[0].tick_params(axis='both', which='major', labelsize=12)
 
-axs[1].plot(real_temp_values, entropy_thermo,label="Thermofield CCSD")
-axs[1].plot(temps, entropy_anal,'rx',label="ED",)
-axs[1].set_ylabel(r'S', fontsize=14)
+axs[1].plot(real_temp_values, U_t,label='Thermofield CCS')
+axs[1].plot(temps, int_eng_anal,'rx',markevery=10,label='ED')
+axs[1].set_ylabel(r'U', fontsize=14)
 axs[1].tick_params(axis='both', which='major', labelsize=12)
-axs[1].legend()
 
-axs[2].plot(real_temp_values, Helmholtz_energy_thermo)
-axs[2].plot(temps,Helmholtz_energy_anal,'rx',)
+axs[2].plot(real_temp_values[1:], Helmholtz_energy_thermo[1:])
+axs[2].plot(temps[1:],Helmholtz_energy_anal[1:],'rx',markevery=10,)
 axs[2].set_ylabel(r'F', fontsize=14)
 axs[2].tick_params(axis='both', which='major', labelsize=12)
 
-axs[3].plot(real_temp_values, U_t,label='Thermofield CCS')
-axs[3].plot(temps, int_eng_anal,'rx',label='ED')
-axs[3].set_ylabel(r'U', fontsize=14)
+axs[3].plot(real_temp_values, entropy_thermo,label="Thermofield CCSD")
+axs[3].plot(temps, entropy_anal,'rx',markevery=10,label="ED",)
+axs[3].set_ylabel(r'S', fontsize=14)
 axs[3].tick_params(axis='both', which='major', labelsize=12)
-axs[3].set_xlabel(r'Temperature (K)')
 axs[3].set_xlim(0, 0.5)
+axs[3].set_xlabel(r'Temperature (K)')
+# axs[3].legend()
 
 plt.show()
 

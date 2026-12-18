@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV /home/oz_computron/Desktop/tdcc_updated/.venv
+set -gx VIRTUAL_ENV /home/oz_computron/Desktop/tdcc_results_final/.venv
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/"bin $PATH

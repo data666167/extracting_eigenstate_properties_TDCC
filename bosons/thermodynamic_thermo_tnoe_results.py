@@ -33,10 +33,10 @@ Z,U_alt,alpha,dmat,d2mat = th.general_solution(hamiltonian=hamiltonian,beta=beta
 
 dense_dict = {(0,0):Z[0],(1,0):alpha,(0,1):alpha,(1,1):dmat[0],(2,0):d2mat[0],(0,2):d2mat[0]}
 solved_t,th_internal_energy,t_0_t,t_i_t,t_ij_t,coeffs = th.thermal_solver_non_DHO(hamiltonian_thermo,time_range=beta,ref_temp=1/10,init_d=dense_dict)
-tf_z,tf_d1,tf_d_1,tf_d1_1,tf_d2,tf_d_2 = th.density_mat_comp(t_0_t,t_i_t,t_ij_t,coeffs)
+tf_dict = th.density_mat_comp(t_0_t,t_i_t,t_ij_t,coeffs)
 
 solved_t_DHO,internal_energy_DHO,t_0_t_DHO,t_i_t_DHO,t_ij_t_DHO,coeffs_DHO = th.thermal_solver(hamiltonian_thermo,beta,ref_temp=1/10)
-DHO_tf_z,DHO_tf_d1,DHO_tf_d_1,DHO_tf_d1_1,DHO_tf_d2,DHO_tf_d_2 = th.density_mat_comp(t_0_t_DHO,t_i_t_DHO,t_ij_t_DHO,coeffs_DHO)
+DHO_tf_dict = th.density_mat_comp(t_0_t_DHO,t_i_t_DHO,t_ij_t_DHO,coeffs_DHO)
 
 dho_dict = th.DHO_density_matrix(hamiltonian_thermo,beta[0])
 tnoe_dho_time,tnoe_dho_U,tnoe_dho_Z,tnoe_dho_diag_d_i_j,tnoe_dho_density_dict = th.thermal_solver_TNOE_non_DHO(hamiltonian_thermo,time_range=beta,ref_temp=1/10,init_d=dho_dict)
@@ -44,9 +44,9 @@ tnoe_time,tnoe_U,tnoe_Z,tnoe_diag_d_i_j,tnoe_density_dict = th.thermal_solver_TN
 breakpoint()
 
 print('ERROR of BG diagonal hamiltonian thermofield results')
-print('di_j error abs',np.abs(tf_d1_1-dmat))
-print('d_ij error abs',np.abs(tf_d2-d2mat))
-print('Z error abs',np.abs(tf_z-Z))
+print('di_j error abs',np.abs(tf_dict[(1,1)]-dmat))
+print('d_ij error abs',np.abs(tf_dict[(0,2)]-d2mat))
+print('Z error abs',np.abs(tf_dict[(0,0)]-Z))
 print('internal energy',np.abs(np.array(th_internal_energy)-np.array(U_alt)))
 
 # print('ERROR of BG diagonal hamiltonian thermofield results')
@@ -62,8 +62,8 @@ print('internal energy',np.abs(np.array(th_internal_energy)-np.array(U_alt)))
 # plt.ylim(0,2000)
 # plt.show()
 
-plt.plot(beta,np.log10(np.abs(tf_z-Z)/np.abs(Z)))
-plt.plot(beta,np.log10(np.abs(DHO_tf_z-Z)/np.abs(Z)),':')
+plt.plot(beta,np.log10(np.abs(tf_dict[(0,0)]-Z)/np.abs(Z)))
+plt.plot(beta,np.log10(np.abs(DHO_tf_dict[(0,0)]-Z)/np.abs(Z)),':')
 plt.show()
 
 breakpoint()
@@ -72,27 +72,27 @@ breakpoint()
 diagonal_elements_exact = [np.diag(i) for i in dmat] 
 off_diagonal_elements_exact = [i[~np.eye(i.shape[0],dtype=bool)] for i in dmat]
 
-diagonal_elements_thermo = [np.diag(i) for i in tf_d1_1] 
-off_diagonal_elements_thermo = [i[~np.eye(i.shape[0],dtype=bool)] for i in tf_d1_1]
+diagonal_elements_thermo = [np.diag(i) for i in tf_dict[(1,1)]] 
+off_diagonal_elements_thermo = [i[~np.eye(i.shape[0],dtype=bool)] for i in tf_dict[(1,1)]]
 
-DHO_diagonal_elements_thermo = [np.diag(i) for i in DHO_tf_d1_1] 
-DHO_off_diagonal_elements_thermo = [i[~np.eye(i.shape[0],dtype=bool)] for i in DHO_tf_d1_1]
+DHO_diagonal_elements_thermo = [np.diag(i) for i in DHO_tf_dict[(1,1)]] 
+DHO_off_diagonal_elements_thermo = [i[~np.eye(i.shape[0],dtype=bool)] for i in DHO_tf_dict[(1,1)]]
 
 entropy_exact = np.log(Z) + U_alt*(beta)  
-entropy_thermo = np.log(tf_z) + th_internal_energy*(beta)
-DHO_entropy_thermo = np.log(DHO_tf_z) + internal_energy_DHO*(beta)
+entropy_thermo = np.log(tf_dict[(0,0)]) + th_internal_energy*(beta)
+DHO_entropy_thermo = np.log(DHO_tf_dict[(0,0)]) + internal_energy_DHO*(beta)
 
 F_exact = -(1/beta)*np.log(Z)
-F_thermo =  -(1/beta)*np.log(tf_z)
-DHO_F_thermo=  -(1/beta)*np.log(tf_z)
+F_thermo =  -(1/beta)*np.log(tf_dict[(0,0)])
+DHO_F_thermo=  -(1/beta)*np.log(DHO_tf_dict[(0,0)])
 # Plot as usual
 
 
 fig, axs = plt.subplots(4,figsize=(8,10),sharex=True)
-axs[0].plot(beta,np.log10(tf_z), label='Thermofield CCSD', )
-axs[0].plot(beta,np.log10(DHO_tf_z),':' ,linewidth=3,label='Thermofield CCSD DHO initial', )
+axs[0].plot(beta,np.log10(tf_dict[(0,0)]), label='Thermofield CCSD', )
+axs[0].plot(beta,np.log10(DHO_tf_dict[(0,0)]),':' ,linewidth=3,label='Thermofield CCSD DHO initial', )
 axs[0].plot(beta,np.log10(Z), 'rx', label='ED',markevery = 500)
-axs[0].set_ylabel(r'$\log(Z)$', )
+axs[0].set_ylabel(r'$\log_{10}(Z)$', )
 axs[0].tick_params(axis='both', which='major', labelsize=12)
 
 axs[1].plot(beta,th_internal_energy, label='Thermofield', )
@@ -128,9 +128,10 @@ plt.xlim(0.001, 1)
 plt.ylim(2.5,4.25)
 plt.show()
 
-tnoe_time,tnoe_U,tnoe_Z,tnoe_diag_d_i_j = th.thermal_solver_TNOE_non_DHO(hamiltonian_thermo,time_range=beta,ref_temp=1/10,init_d=dense_dict) 
+# tnoe_time,tnoe_U,tnoe_Z,tnoe_diag_d_i_j,tnoe_density_dict = th.thermal_solver_TNOE_non_DHO(hamiltonian_thermo,time_range=beta,ref_temp=1/10,init_d=dense_dict)
+ 
 
-plt.plot(beta,np.log10(tf_z), label='Thermofield CCSD', )
+plt.plot(beta,np.log10(tf_dict[(0,0)]), label='Thermofield CCSD', )
 plt.plot(beta,np.log10(tnoe_Z),':' ,linewidth=3,label='TNOE', )
 plt.plot(beta,np.log10(Z), 'rx', label='ED',markevery = 500)
 plt.ylabel(r'$\log(Z)$', )
@@ -138,7 +139,7 @@ plt.legend()
 plt.show()
 
 # determine accuracy of TNOE
-if check := False:
+if check := True:
     print(np.abs(np.array(Z)-np.array(tnoe_Z)))
     print(np.abs(np.array(U_alt)-np.array(tnoe_U)))
     print(np.abs(np.array(tnoe_diag_d_i_j)-np.array(diagonal_elements_exact)))
