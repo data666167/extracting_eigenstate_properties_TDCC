@@ -1,3 +1,0 @@
-> /home/oz_workstation/Desktop/Research_idea/project_time_fermi_1/one_electron_system/Thesis/fermion/tdcc_utils_thesis_tnoe.py(338)tnoe_prop()
--> if np.any(T_ai.real != T_ai.T.real):
-(Pdb) 

@@ -1,0 +1,11 @@
+python3 -m bosons.tdcc_1d_results
+python3 -m bosons.tdcc_2d_results
+python3 -m bosons.tdcc_2d_thermofield_results
+python3 -m bosons.tdcc_2d_tnoe_non_uniform_reference_results
+python3 -m bosons.tdcc_2d_tnoe_uniform_results
+
+python3 -m fermions.tdcc_results
+python3 -m fermions.tdcc_thermofield_non_uniform_results
+python3 -m fermions.tdcc_thermofield_uniform_results
+python3 -m fermions.tdcc_tnoe_non_uniform_reference_results
+python3 -m fermions.tdcc_tnoe_uniform_reference_results
