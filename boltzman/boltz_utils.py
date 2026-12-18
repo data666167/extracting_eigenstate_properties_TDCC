@@ -328,7 +328,7 @@ def de_time_solver(T_initial,final_time,stepsize,H):
     # Forward integration 
     y_sol = scp.integrate.solve_ivp(time_derivative_func,(init_time, (time_range[-1])), init_amps, 
                                 t_eval=(time_range), 
-                                args=(H,),method='DOP853',rtol=1e-10,atol=1e-12)
+                                args=(H,),method='DOP853',rtol=1e-12,atol=1e-14)
     # breakpoint()
     # Solutions 
     t_0_values = np.array([y_sol.y.T[i][:1] for i in range(len(y_sol.t))])
@@ -445,7 +445,7 @@ def tnoe_time_solver(T_initial,final_time,stepsize,H):
     # Forward integration 
     y_sol = scp.integrate.solve_ivp(tnoe_time_derivative_func,(init_time, (time_range[-1])), init_amps, 
                                 t_eval=(time_range), 
-                                args=(H,),method='DOP853',rtol=1e-10,atol=1e-12)
+                                args=(H,),method='DOP853',rtol=1e-12,atol=1e-14)
 
     # Solutions 
     t_0_values = np.array([y_sol.y.T[i][:1] for i in range(len(y_sol.t))])
@@ -471,7 +471,7 @@ def de_solver(T_initial,beta,H):
     # Backwards integration 
     y_sol = scp.integrate.solve_ivp(derivative_func,(beta_initial, beta_final), init_amps, 
                                 t_eval=(beta), 
-                                args=(H,),method='DOP853',rtol=1e-10,atol=1e-12)
+                                args=(H,),method='DOP853',rtol=1e-12,atol=1e-14)
     # breakpoint()
     # Solutions 
     # flip the axis of solutions to match temperature range
@@ -493,7 +493,7 @@ def tnoe_thermal_solver(T_initial,beta,H):
     # Backwards integration 
     y_sol = scp.integrate.solve_ivp(tnoe_thermal_derivative_func,(beta_initial, beta_final), init_amps, 
                                 t_eval=(beta), 
-                                args=(H,),method='DOP853',rtol=1e-10,atol=1e-12)
+                                args=(H,),method='DOP853',rtol=1e-12,atol=1e-14)
     
     # Solutions 
     # flip the axis of solutions to match temperature range

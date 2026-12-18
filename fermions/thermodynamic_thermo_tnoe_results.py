@@ -39,7 +39,7 @@ imag_time = np.flip(np.linspace(1/init_temp,0,1000))
 
 y_sol = scp.integrate.solve_ivp(th.fermi_thermofield_prop,(0,imag_time[-1]),y_init,
                                 t_eval=(imag_time),args=(H_tilde_dict,N_tilde_dict,n_p),
-                                method='DOP853',rtol=1e-12,atol=1e-13)
+                                method='DOP853',rtol=1e-12,atol=1e-14)
 
 # Post processing
 t_0_values = (np.exp(np.array([y_sol.y.T[i][:1] for i in range(len(y_sol.t))])))
@@ -162,7 +162,7 @@ tnoe_y_init = np.concatenate((np.array([tnoe_t0]),tnoe_t1.flatten()))
 
 tnoe_y_sol = scp.integrate.solve_ivp(th.tnoe_prop,(0,imag_time[-1]),tnoe_y_init,
                                 t_eval=(imag_time),args=(tnoe_static,),
-                                method='DOP853',rtol=1e-12,atol=1e-13)
+                                method='DOP853',rtol=1e-12,atol=1e-14)
 
 # Post processing
 tnoe_t_0_values = (np.exp(np.array([tnoe_y_sol.y.T[i][:1] for i in range(len(tnoe_y_sol.t))])))

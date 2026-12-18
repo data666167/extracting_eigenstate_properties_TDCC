@@ -10,8 +10,7 @@ hamiltonian = np.array(
     [ 0.3,  0.7, 3, 0.6,0.75],
     [ 0.4,  0.75, 0.6, 2,0.2],
     [ 2,  0.8, 0.75,.2,4]])
-hamiltonian = (hamiltonian+hamiltonian.T)/2
-physical_hilbert_space_dim = hamiltonian.shape[0]
+
 exact_energies = np.linalg.eigvalsh(hamiltonian) 
 
 time = 10000
@@ -33,13 +32,6 @@ thermo_time_fs = thermo_prop_time*hbar
 thermo_freq_range = -2*np.pi*hbar*np.fft.fftshift(np.fft.fftfreq(len(thermo_prop_time),thermo_time_fs[1]))
 thermo_spectra_tdcc = np.abs(np.fft.fftshift(np.fft.fft(thermo_prop_acf)))
 
-# plt.plot(thermo_freq_range,thermo_spectra_tdcc)
-# plt.vlines(exact_energies,0,np.max(thermo_spectra_tdcc)*1.1,colors='r',linestyles='dotted')
-# plt.xlabel('Energy (eV)')
-# plt.ylabel('$|C(\omega)|$ (arb. units)')
-# # plt.legend()
-# plt.xlim(-7, 7)
-# plt.show()
 
 # Tnoe
 tnoe_dict = bz.tnoe_quantities(hamiltonian)  
@@ -57,7 +49,6 @@ plt.plot(thermo_freq_range,thermo_spectra_tdcc,':')
 plt.vlines(exact_energies,0,np.max(tnoe_spectra_tdcc)*1.1,colors='r',linestyles='dotted')
 plt.xlabel('Energy (eV)')
 plt.ylabel('$|C(\omega)|$ (arb. units)')
-# plt.legend()
 plt.xlim(-7, 7)
 plt.show()
 

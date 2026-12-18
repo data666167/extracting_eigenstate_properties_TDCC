@@ -3,10 +3,7 @@ import matplotlib.pyplot as plt
 from . import boltz_utils as bz
 import signal_processing.signal_process as sp
 import pandas as pd
-# Usage example:
-# hamiltonian = np.array([[1,0.2,0.1],
-#                         [0,  2,  0],
-#                         [0.1,0.3,3]])
+
 
 hamiltonian = np.array(
     [[-1, 0.7, 0.3, 0.4,2],
@@ -14,8 +11,6 @@ hamiltonian = np.array(
     [ 0.3,  0.7, 3, 0.6,0.75],
     [ 0.4,  0.75, 0.6, 2,0.2],
     [ 2,  0.8, 0.75,.2,4]])
-hamiltonian = (hamiltonian+hamiltonian.T)/2
-physical_hilbert_space_dim = hamiltonian.shape[0]
 
 # exact quantities
 exact_energies, orbital_coeffs = np.linalg.eigh(hamiltonian)
@@ -57,21 +52,15 @@ for time in times:
         Retrieved_energy_errors = []
         
         for idx, val in enumerate(energies[i]):
-            # Extracted_T_ai, _  = bz.ft_t_ai_amplitude_calculator(orbital_energy,times,t_0_t,t_ai_t)
+
             extracted_density_mat = bz.tnoe_density_matrix(val,prop_time,t_0_t,t_ai_t,tnoe_dict)
-            # Coupled_cluster_energy = bz.energy_eqaution(Extracted_T_ai,H_tilde)
-            # extracted_density_mat = bz.retrieve_physical_density_matrix(hamiltonian,Extracted_T_ai)
-            
             density_error = np.max(np.abs(extracted_density_mat-exact_ordered_density_mats[idx]))
-            # CC_energy_error = np.abs(Coupled_cluster_energy-exact_ordered_energies[idx])
             Retrieved_energy_error = np.abs(val-exact_ordered_energies[idx])
             
             extracted_density_errors.append(density_error)
-            # CC_energy_errors.append(CC_energy_error)
             Retrieved_energy_errors.append(Retrieved_energy_error)
             
         data[f'{result_method} Max density errors'] = extracted_density_errors
-        # data[f'{result_method} CC_energy error'] = CC_energy_errors
         data[f'{result_method} Retrieved energy error'] = Retrieved_energy_errors
         
     csv_df = pd.DataFrame(data)
@@ -115,5 +104,4 @@ if plot_spectra := False:
     ax.set_xlabel('Energy (eV)')
     ax.set_ylabel(r'$|C(\omega)|^2$ (arb. units)')
     ax.set_xlim(-5, 5)
-    # ax.legend()
     plt.show()

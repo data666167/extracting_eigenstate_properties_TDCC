@@ -445,7 +445,7 @@ def thermal_solver(hamiltonian_dict:dict,time_range=None,ref_temp=None):
     arguments = (thermofield_hamiltonian_dict,tdcc_differential_eqn_func) 
     solv = sci.integrate.solve_ivp(thermofield_integrand,(init_time, final_time), init_amps, 
                                 t_eval=time_range, 
-                                args=(arguments),method='DOP853',rtol=1e-10,atol=1e-12)
+                                args=(arguments),method='DOP853',rtol=1e-12,atol=1e-14)
     
     t_0_t = np.array([(solv.y.T)[i][0] for i in range(len(solv.t))])
     
