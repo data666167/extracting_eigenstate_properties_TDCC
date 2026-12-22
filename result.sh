@@ -62,3 +62,8 @@ python3 -m bosons.tdcc_2d_harmonic_ham_tnoe_non_uniform_reference_results_init_D
 python3 -m boltzman.tdcc_tnoe_results
 # thermofield 
 python3 -m boltzman.tdcc_thermofield_results
+
+# table results 
+python3 -m fermions.results.table_maker
+python3 -m bosons.results.table_maker
+python3 -m boltzman.results.table_maker

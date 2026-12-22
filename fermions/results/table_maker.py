@@ -106,4 +106,4 @@ with pd.ExcelWriter('./fermions/results/fermion_results.ods', engine='odf') as w
     for name, df in results_dict.items():
         df.to_excel(writer, sheet_name=name[:31], index=False)
 
-breakpoint()
+# breakpoint()
