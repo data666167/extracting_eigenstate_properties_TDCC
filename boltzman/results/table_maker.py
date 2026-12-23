@@ -12,7 +12,13 @@ thermofield_merged = thermofield_merged.sort_values(by='exact energy')
 thermofield_density = {'exact energy':thermofield_merged['exact energy'],
                        '100 fs':thermofield_merged['OPT Max density errors 100 fs'],
                        '1000 fs':thermofield_merged['OPT Max density errors 1000 fs'],
-                       '10000 fs':thermofield_merged['OPT Max density errors 10000 fs'],} 
+                       '10000 fs':thermofield_merged['OPT Max density errors 10000 fs'],}
+
+thermofield_CC_err = {'exact energy':thermofield_merged['exact energy'],
+                       '100 fs':thermofield_merged['OPT CC_energy error 100 fs'],
+                       '1000 fs':thermofield_merged['OPT CC_energy error 1000 fs'],
+                       '10000 fs':thermofield_merged['OPT CC_energy error 10000 fs'],}
+
 thermofield_opt = {'exact energy':thermofield_merged['exact energy'],
                    '100 fs':thermofield_merged['OPT Retrieved energy error 100 fs'],
                    '1000 fs':thermofield_merged['OPT Retrieved energy error 1000 fs'],
@@ -38,6 +44,7 @@ tnoe_opt = {'exact energy':tnoe_merged['exact energy'],
  
 
 results_dict = {'thermofield_density':pd.DataFrame(thermofield_density),
+                'thermofield_CC_eror':pd.DataFrame(thermofield_CC_err),
                'thermofield_opt':pd.DataFrame(thermofield_opt),
                'tnoe_density':pd.DataFrame(tnoe_density),
                'tnoe_opt':pd.DataFrame(tnoe_opt)}

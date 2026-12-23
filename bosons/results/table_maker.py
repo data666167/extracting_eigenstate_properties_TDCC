@@ -87,6 +87,13 @@ thermofield_opt_error = {
     '1000 fs':thermofield_2d_merged['OPT Retrieved energy error 1000 fs'],
     '10000 fs':thermofield_2d_merged['OPT Retrieved energy error 10000 fs'],}
 
+thermofield_CC_opt_error = {
+    'Exact energy':thermofield_2d_merged['exact energy'],
+    '100 fs':thermofield_2d_merged['OPT CC_energy error 100 fs'],
+    '1000 fs':thermofield_2d_merged['OPT CC_energy error 1000 fs'],
+    '10000 fs':thermofield_2d_merged['OPT CC_energy error 10000 fs'],}
+
+
 # 2d tnoe 
 tnoe_2d_100 = pd.read_csv('bosons/results/Tnoe_2d_time_prop_100_beta_0.5.csv')
 tnoe_2d_1000 = pd.read_csv('bosons/results/Tnoe_2d_time_prop_1000_beta_0.5.csv')
@@ -154,6 +161,7 @@ results_dict = {'tdcc_1d_ground_state':pd.DataFrame(tdcc_1d_ground_state),
 'thermofield_di_j_error':pd.DataFrame(thermofield_di_j_error),
 'thermofield_dij_error':pd.DataFrame(thermofield_dij_error),
 'thermofield_d_ij_error':pd.DataFrame(thermofield_d_ij_error),
+'thermofield_CC_error':pd.DataFrame(thermofield_CC_opt_error),
 'thermofield_opt_error':pd.DataFrame(thermofield_opt_error),
 'tnoe_di_j_error':pd.DataFrame(tnoe_di_j_error),
 'tnoe_dij_error':pd.DataFrame(tnoe_dij_error),

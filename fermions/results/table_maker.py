@@ -83,6 +83,13 @@ thermofield_opt = {'exact energy':thermofield_merged['exact energy'],
                    '10000 fs': thermofield_merged['OPT Retrieved energy error 10000 fs']
                     }
 
+thermofield_CC_opt = {'exact energy':thermofield_merged['exact energy'],
+                   'n_el':thermofield_merged['number of electrons 100 fs'],                  
+                   '100 fs': thermofield_merged['OPT CC_energy error 100 fs'],
+                   '1000 fs': thermofield_merged['OPT CC_energy error 1000 fs'],
+                   '10000 fs': thermofield_merged['OPT CC_energy error 10000 fs']
+                    }
+
 thermofield_dense_opt = {'exact energy':thermofield_merged['exact energy'],
                          'n_el':thermofield_merged['number of electrons 100 fs'],
                          '100 fs': thermofield_merged['OPT Max Thermofield T_ai density errors 100 fs'],
@@ -99,6 +106,7 @@ results_dict = {
     'Tnoe energy opt':pd.DataFrame(tnoe_opt),
     'Tnoe dense opt':pd.DataFrame(tnoe_dense_opt),
     'Thermofield opt':pd.DataFrame(thermofield_opt),
+    'Thermofield CC energy opt':pd.DataFrame(thermofield_CC_opt),
     'Thermofield dense opt':pd.DataFrame(thermofield_dense_opt),
 }
 
